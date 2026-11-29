@@ -10,6 +10,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import ru.practicum.shareit.booking.dto.BookingDto;
 import ru.practicum.shareit.booking.model.BookingStatus;
 import ru.practicum.shareit.booking.service.BookingService;
+import ru.practicum.shareit.exception.ConflictException;
 import ru.practicum.shareit.exception.NotFoundException;
 import ru.practicum.shareit.exception.WrongStateException;
 import ru.practicum.shareit.item.dto.ItemShortDto;
@@ -89,6 +90,71 @@ class BookingControllerTest {
     }
 
     @Test
+    void shouldReturn400WhenStartIsMissing() throws Exception {
+        mockMvc.perform(post("/bookings")
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "itemId", ITEM_ID,
+                                "end", LocalDateTime.now().plusHours(2)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldReturn400WhenEndIsMissing() throws Exception {
+        mockMvc.perform(post("/bookings")
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "itemId", ITEM_ID,
+                                "start", LocalDateTime.now().plusHours(1)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldReturn400WhenStartIsInThePast() throws Exception {
+        mockMvc.perform(post("/bookings")
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "itemId", ITEM_ID,
+                                "start", LocalDateTime.now().minusHours(2),
+                                "end", LocalDateTime.now().plusHours(1)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldReturn400WhenEndIsInThePast() throws Exception {
+        mockMvc.perform(post("/bookings")
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "itemId", ITEM_ID,
+                                "start", LocalDateTime.now(),
+                                "end", LocalDateTime.now().minusHours(1)))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldReturn400WhenEndIsNotAfterStart() throws Exception {
+        LocalDateTime start = LocalDateTime.now().plusHours(2);
+
+        mockMvc.perform(post("/bookings")
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "itemId", ITEM_ID,
+                                "start", start,
+                                "end", start))))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
     void shouldReturn400WhenStateIsInvalid() throws Exception {
         mockMvc.perform(get("/bookings")
                         .header(USER_HEADER, USER_ID)
@@ -106,6 +172,17 @@ class BookingControllerTest {
                         .header(USER_HEADER, USER_ID))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.error").value("NOT_FOUND"));
+    }
+
+    @Test
+    void shouldReturn409WhenBookingIsRequestedByStranger() throws Exception {
+        when(bookingService.getBookingById(BOOKING_ID, USER_ID))
+                .thenThrow(new ConflictException("Бронирование доступно только владельцу вещи или автору"));
+
+        mockMvc.perform(get("/bookings/{bookingId}", BOOKING_ID)
+                        .header(USER_HEADER, USER_ID))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error").value("CONFLICT"));
     }
 
     @Test

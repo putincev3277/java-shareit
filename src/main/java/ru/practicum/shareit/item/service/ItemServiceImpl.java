@@ -10,12 +10,7 @@ import ru.practicum.shareit.booking.model.BookingStatus;
 import ru.practicum.shareit.booking.repository.BookingRepository;
 import ru.practicum.shareit.exception.ForbiddenException;
 import ru.practicum.shareit.exception.NotFoundException;
-import ru.practicum.shareit.item.dto.CommentCreateDto;
-import ru.practicum.shareit.item.dto.CommentDto;
-import ru.practicum.shareit.item.dto.ItemCreateDto;
-import ru.practicum.shareit.item.dto.ItemDto;
-import ru.practicum.shareit.item.dto.ItemUpdateDto;
-import ru.practicum.shareit.item.dto.ItemWithBookingsDto;
+import ru.practicum.shareit.item.dto.*;
 import ru.practicum.shareit.item.mapper.CommentMapper;
 import ru.practicum.shareit.item.mapper.ItemMapper;
 import ru.practicum.shareit.item.model.Comment;
@@ -26,11 +21,7 @@ import ru.practicum.shareit.user.model.User;
 import ru.practicum.shareit.user.repository.UserRepository;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -47,13 +38,7 @@ public class ItemServiceImpl implements ItemService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Владелец с ID " + ownerId + " не найден"));
 
-        Item item = new Item();
-        item.setName(dto.getName());
-        item.setDescription(dto.getDescription());
-        item.setAvailable(dto.getAvailable());
-        item.setOwner(owner);
-
-        Item saved = itemRepository.save(item);
+        Item saved = itemRepository.save(ItemMapper.toItem(dto, owner));
         return ItemMapper.toDto(saved);
     }
 
@@ -112,10 +97,8 @@ public class ItemServiceImpl implements ItemService {
                 ? BookingMapper.toShortDto(nextBookingEntity)
                 : null;
 
-        List<Comment> comments = commentRepository.findByItemIdWithAuthorOrderByCreatedDesc(itemId);
-        List<CommentDto> commentDtos = comments.stream()
-                .map(CommentMapper::toDto)
-                .toList();
+        List<CommentDto> commentDtos = CommentMapper.toDtoList(
+                commentRepository.findByItemIdWithAuthorOrderByCreatedDesc(itemId));
 
         boolean isOwner = item.getOwner().getId().equals(userId);
 
@@ -179,7 +162,8 @@ public class ItemServiceImpl implements ItemService {
             }
         }
 
-        Map<Long, List<CommentDto>> commentsByItem = getCommentsForItems(itemIds);
+        Map<Long, List<CommentDto>> commentsByItem = CommentMapper.toDtoMapByItem(
+                commentRepository.findByItemIdInWithAuthorOrderByCreatedDesc(itemIds));
 
         List<ItemDto> result = new ArrayList<>(items.size());
         for (Item item : items) {
@@ -218,24 +202,7 @@ public class ItemServiceImpl implements ItemService {
             );
         }
 
-        Comment comment = new Comment();
-        comment.setItem(item);
-        comment.setAuthor(user);
-        comment.setText(dto.getText());
-        comment.setCreated(LocalDateTime.now());
-
-        Comment saved = commentRepository.save(comment);
+        Comment saved = commentRepository.save(CommentMapper.toComment(dto, item, user));
         return CommentMapper.toDto(saved);
-    }
-
-    private Map<Long, List<CommentDto>> getCommentsForItems(List<Long> itemIds) {
-        List<Comment> comments = commentRepository.findByItemIdInWithAuthorOrderByCreatedDesc(itemIds);
-
-        Map<Long, List<CommentDto>> byItem = new HashMap<>();
-        for (Comment comment : comments) {
-            byItem.computeIfAbsent(comment.getItem().getId(), k -> new ArrayList<>())
-                    .add(CommentMapper.toDto(comment));
-        }
-        return byItem;
     }
 }

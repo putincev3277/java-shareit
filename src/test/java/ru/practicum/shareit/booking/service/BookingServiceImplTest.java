@@ -11,6 +11,7 @@ import ru.practicum.shareit.booking.dto.BookingState;
 import ru.practicum.shareit.booking.model.Booking;
 import ru.practicum.shareit.booking.model.BookingStatus;
 import ru.practicum.shareit.booking.repository.BookingRepository;
+import ru.practicum.shareit.exception.ConflictException;
 import ru.practicum.shareit.exception.ForbiddenException;
 import ru.practicum.shareit.exception.NotFoundException;
 import ru.practicum.shareit.exception.WrongStateException;
@@ -125,20 +126,6 @@ class BookingServiceImplTest {
     }
 
     @Test
-    void shouldReturn400WhenEndIsNotAfterStart() {
-        User owner = user(OWNER_ID, "Owner");
-        User booker = user(BOOKER_ID, "Booker");
-        Item item = item(ITEM_ID, owner, true);
-        LocalDateTime start = LocalDateTime.now().plusHours(2);
-        BookingRequestDto dto = new BookingRequestDto(ITEM_ID, start, start);
-        when(userRepository.findById(BOOKER_ID)).thenReturn(Optional.of(booker));
-        when(itemRepository.findById(ITEM_ID)).thenReturn(Optional.of(item));
-
-        assertThatThrownBy(() -> bookingService.createBooking(BOOKER_ID, dto))
-                .isInstanceOf(WrongStateException.class);
-    }
-
-    @Test
     void shouldApproveBookingByOwner() {
         Booking booking = booking(BOOKING_ID, BookingStatus.WAITING);
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
@@ -181,12 +168,12 @@ class BookingServiceImplTest {
     }
 
     @Test
-    void shouldReturn404WhenBookingIsRequestedByStranger() {
+    void shouldReturn409WhenBookingIsRequestedByStranger() {
         Booking booking = booking(BOOKING_ID, BookingStatus.WAITING);
         when(bookingRepository.findById(BOOKING_ID)).thenReturn(Optional.of(booking));
 
         assertThatThrownBy(() -> bookingService.getBookingById(BOOKING_ID, 99L))
-                .isInstanceOf(NotFoundException.class);
+                .isInstanceOf(ConflictException.class);
     }
 
     @Test

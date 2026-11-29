@@ -6,9 +6,11 @@ import org.springframework.transaction.annotation.Transactional;
 import ru.practicum.shareit.booking.dto.BookingDto;
 import ru.practicum.shareit.booking.dto.BookingRequestDto;
 import ru.practicum.shareit.booking.dto.BookingState;
+import ru.practicum.shareit.booking.mapper.BookingMapper;
 import ru.practicum.shareit.booking.model.Booking;
 import ru.practicum.shareit.booking.model.BookingStatus;
 import ru.practicum.shareit.booking.repository.BookingRepository;
+import ru.practicum.shareit.exception.ConflictException;
 import ru.practicum.shareit.exception.ForbiddenException;
 import ru.practicum.shareit.exception.NotFoundException;
 import ru.practicum.shareit.exception.WrongStateException;
@@ -48,25 +50,10 @@ public class BookingServiceImpl implements BookingService {
             throw new WrongStateException("Вещь сейчас недоступна для бронирования");
         }
 
-        if (dto.getStart() == null || dto.getEnd() == null) {
-            throw new WrongStateException("Даты бронирования обязательны");
-        }
-        if (!dto.getEnd().isAfter(dto.getStart())) {
-            throw new WrongStateException("Дата окончания бронирования должна быть после даты начала");
-        }
-
-        // Прошедший start не проверяем: по ТЗ такое бронирование валидно,
-        // а проверка now + 1 секунда приводила бы к гонке в тестах.
-        Booking booking = new Booking();
-        booking.setItem(item);
-        booking.setBooker(booker);
-        booking.setStart(dto.getStart());
-        booking.setEnd(dto.getEnd());
-        booking.setStatus(BookingStatus.WAITING);
-
-        Booking saved = bookingRepository.save(booking);
+        Booking saved = bookingRepository.save(BookingMapper.toBooking(dto, item, booker));
         return toDto(saved);
     }
+
 
     @Override
     @Transactional(readOnly = true)
@@ -78,7 +65,8 @@ public class BookingServiceImpl implements BookingService {
         long bookerId = booking.getBooker().getId();
 
         if (!Objects.equals(userId, itemOwnerId) && !Objects.equals(userId, bookerId)) {
-            throw new NotFoundException("Бронирование с ID " + bookingId + " не найдено");
+            throw new ConflictException(
+                    "Бронирование с ID " + bookingId + " доступно только владельцу вещи или автору бронирования");
         }
 
         return toDto(booking);
