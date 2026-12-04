@@ -50,6 +50,10 @@ public class BookingServiceImpl implements BookingService {
             throw new WrongStateException("Вещь сейчас недоступна для бронирования");
         }
 
+        if (dto.getStart() == null || dto.getEnd() == null || !dto.getEnd().isAfter(dto.getStart())) {
+            throw new WrongStateException("Дата окончания бронирования должна быть после даты начала");
+        }
+
         Booking saved = bookingRepository.save(BookingMapper.toBooking(dto, item, booker));
         return toDto(saved);
     }
