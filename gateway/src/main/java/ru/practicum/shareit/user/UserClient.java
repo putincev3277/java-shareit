@@ -24,11 +24,12 @@ public class UserClient extends BaseClient {
     }
 
     public ResponseEntity<Object> findAll(@Nullable String nameFragment) {
-        Map<String, Object> parameters = nameFragment != null
-                ? Map.of("nameFragment", nameFragment)
-                : null;
-        return get("", null, parameters);
+        if (nameFragment != null) {
+            return get("?nameFragment={nameFragment}", null, Map.of("nameFragment", nameFragment));
+        }
+        return get("");
     }
+
 
 
     public ResponseEntity<Object> findById(long id) {
