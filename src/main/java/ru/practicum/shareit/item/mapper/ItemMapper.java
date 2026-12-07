@@ -20,8 +20,10 @@ public class ItemMapper {
         item.setDescription(dto.getDescription());
         item.setAvailable(dto.getAvailable());
         item.setOwner(owner);
+        item.setRequestId(dto.getRequestId());
         return item;
     }
+
 
     public static ItemDto toDto(Item item) {
         return toDto(item, List.of(), null, null);

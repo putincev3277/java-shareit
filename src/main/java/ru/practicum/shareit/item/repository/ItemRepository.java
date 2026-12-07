@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import ru.practicum.shareit.item.model.Item;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface ItemRepository extends JpaRepository<Item, Long> {
@@ -20,4 +21,10 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
     List<Item> search(@Param("text") String text);
 
     long countByOwnerId(Long ownerId);
+
+    List<Item> findByRequestId(Long requestId);
+
+    List<Item> findByRequestIdIn(Collection<Long> requestIds);
+
+
 }
