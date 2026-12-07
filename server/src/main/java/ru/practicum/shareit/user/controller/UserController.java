@@ -1,5 +1,6 @@
 package ru.practicum.shareit.user.controller;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class UserController {
     private final UserService userService;
 
     @PostMapping
-    public ResponseEntity<UserDto> createUser(@RequestBody UserCreateDto dto) {
+    public ResponseEntity<UserDto> createUser(@Valid @RequestBody UserCreateDto dto) {
         UserDto created = userService.create(dto);
         return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
@@ -38,7 +39,7 @@ public class UserController {
     }
 
     @PatchMapping("/{userId}")
-    public UserDto updateUser(@PathVariable Long userId, @RequestBody UserUpdateDto dto) {
+    public UserDto updateUser(@PathVariable Long userId, @Valid @RequestBody UserUpdateDto dto) {
         return userService.updateUser(userId, dto);
     }
 

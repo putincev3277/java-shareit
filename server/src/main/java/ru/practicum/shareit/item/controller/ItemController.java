@@ -1,6 +1,6 @@
 package ru.practicum.shareit.item.controller;
 
-
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -31,7 +31,7 @@ public class ItemController {
     @PostMapping
     public ItemDto addItem(
             @RequestHeader("X-Sharer-User-Id") Long ownerId,
-            @RequestBody ItemCreateDto dto
+            @Valid @RequestBody ItemCreateDto dto
     ) {
         return itemService.addItem(ownerId, dto);
     }
@@ -40,7 +40,7 @@ public class ItemController {
     public ItemDto updateItem(
             @PathVariable Long itemId,
             @RequestHeader("X-Sharer-User-Id") Long userId,
-            @RequestBody ItemUpdateDto dto
+            @Valid @RequestBody ItemUpdateDto dto
     ) {
         return itemService.updateItem(itemId, userId, dto);
     }
@@ -67,7 +67,7 @@ public class ItemController {
     public CommentDto addComment(
             @PathVariable Long itemId,
             @RequestHeader("X-Sharer-User-Id") Long userId,
-            @RequestBody CommentCreateDto dto
+            @Valid @RequestBody CommentCreateDto dto
     ) {
         return itemService.addComment(itemId, userId, dto);
     }

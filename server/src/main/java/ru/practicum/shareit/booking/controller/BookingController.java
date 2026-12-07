@@ -1,6 +1,6 @@
 package ru.practicum.shareit.booking.controller;
 
-
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -27,7 +27,7 @@ public class BookingController {
 
     @PostMapping
     public BookingDto createBooking(@RequestHeader("X-Sharer-User-Id") Long bookerId,
-                                    @RequestBody BookingRequestDto dto) {
+                                    @Valid @RequestBody BookingRequestDto dto) {
         return bookingService.createBooking(bookerId, dto);
     }
 
@@ -56,4 +56,3 @@ public class BookingController {
         return bookingService.getBookingsByOwner(ownerId, state);
     }
 }
-
