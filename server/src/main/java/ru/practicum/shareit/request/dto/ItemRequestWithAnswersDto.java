@@ -1,4 +1,4 @@
-package ru.practicum.shareit.dto;
+package ru.practicum.shareit.request.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -10,10 +10,9 @@ import java.util.List;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class ItemRequestWithItemsDto {
+public class ItemRequestWithAnswersDto {
     private Long id;
     private String description;
-    private Long requestor;
     private LocalDateTime created;
-    private List<ItemShortDto> items;
+    private List<ItemAnswerDto> items;
 }

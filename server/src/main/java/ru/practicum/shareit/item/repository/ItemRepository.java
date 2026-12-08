@@ -26,5 +26,12 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     List<Item> findByRequestIdIn(Collection<Long> requestIds);
 
+    @Query("""
+        SELECT i.id, i.name, i.owner.id, i.requestId
+        FROM Item i
+        WHERE i.requestId IN :requestIds
+        """)
+    List<Object[]> findAnswerRowsByRequestIds(@Param("requestIds") Collection<Long> requestIds);
+
 
 }
