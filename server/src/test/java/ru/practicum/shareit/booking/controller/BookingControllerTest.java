@@ -18,6 +18,7 @@ import ru.practicum.shareit.item.dto.ItemShortDto;
 import ru.practicum.shareit.user.dto.UserShortDto;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
@@ -197,6 +198,15 @@ class BookingControllerTest {
                         .param("approved", "true"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("APPROVED"));
+    }
+
+    @Test
+    void shouldReturn200WithOwnerBookings() throws Exception {
+        when(bookingService.getBookingsByOwner(eq(USER_ID), any())).thenReturn(List.of(bookingDto()));
+
+        mockMvc.perform(get("/bookings/owner").header(USER_HEADER, USER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(BOOKING_ID));
     }
 
     private BookingDto bookingDto() {

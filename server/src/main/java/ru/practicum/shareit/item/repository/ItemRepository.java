@@ -22,10 +22,6 @@ public interface ItemRepository extends JpaRepository<Item, Long> {
 
     long countByOwnerId(Long ownerId);
 
-    List<Item> findByRequestId(Long requestId);
-
-    List<Item> findByRequestIdIn(Collection<Long> requestIds);
-
     @Query("""
         SELECT i.id, i.name, i.owner.id, i.requestId
         FROM Item i

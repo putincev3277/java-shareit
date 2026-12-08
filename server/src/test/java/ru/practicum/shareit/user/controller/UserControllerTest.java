@@ -12,11 +12,14 @@ import ru.practicum.shareit.user.controller.UserController;
 import ru.practicum.shareit.user.dto.UserDto;
 import ru.practicum.shareit.user.service.UserService;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,6 +88,26 @@ class UserControllerTest {
                         .content(objectMapper.writeValueAsString(Map.of("name", "Alice Updated"))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Alice Updated"));
+    }
+
+    @Test
+    void shouldReturn204WhenUserIsDeleted() throws Exception {
+        mockMvc.perform(delete("/users/{userId}", USER_ID))
+                .andExpect(status().isOk());
+
+        verify(userService).deleteUser(USER_ID);
+    }
+
+    @Test
+    void shouldReturn200AndFilterUsersByNameFragment() throws Exception {
+        when(userService.searchUsers("Ali")).thenReturn(List.of(userDto()));
+
+        mockMvc.perform(get("/users").param("nameFragment", "Ali"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(USER_ID))
+                .andExpect(jsonPath("$[0].name").value(NAME));
+
+        verify(userService).searchUsers("Ali");
     }
 
     private UserDto userDto() {

@@ -49,7 +49,6 @@ class GatewayIntegrationFlowTest {
     private ObjectMapper objectMapper;
 
     private final RestTemplate http = new RestTemplate(new HttpComponentsClientHttpRequestFactory());
-    ;
 
     @DynamicPropertySource
     static void serverUrl(DynamicPropertyRegistry registry) {

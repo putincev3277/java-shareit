@@ -1,4 +1,3 @@
-// gateway/src/main/java/ru/practicum/shareit/user/UserClient.java
 package ru.practicum.shareit.user;
 
 import org.springframework.lang.Nullable;

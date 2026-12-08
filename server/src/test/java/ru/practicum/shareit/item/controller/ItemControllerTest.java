@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -130,6 +131,38 @@ class ItemControllerTest {
                         .content(objectMapper.writeValueAsString(Map.of("text", " "))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.error").value("BAD_REQUEST"));
+    }
+
+    @Test
+    void shouldReturn200WhenItemIsUpdated() throws Exception {
+        ItemDto response = itemDto();
+        response.setName("Updated drill");
+        when(itemService.updateItem(eq(ITEM_ID), eq(USER_ID), any())).thenReturn(response);
+
+        mockMvc.perform(patch("/items/{itemId}", ITEM_ID)
+                        .header(USER_HEADER, USER_ID)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of("name", "Updated drill"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.name").value("Updated drill"));
+    }
+
+    @Test
+    void shouldReturn200WithOwnerItems() throws Exception {
+        when(itemService.getOwnerItemsWithBookingDates(USER_ID)).thenReturn(List.of(itemDto()));
+
+        mockMvc.perform(get("/items").header(USER_HEADER, USER_ID))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(ITEM_ID));
+    }
+
+    @Test
+    void shouldReturn200WhenSearchingItems() throws Exception {
+        when(itemService.searchItems("drill")).thenReturn(List.of(itemDto()));
+
+        mockMvc.perform(get("/items/search").param("text", "drill"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(ITEM_ID));
     }
 
     private ItemDto itemDto() {
