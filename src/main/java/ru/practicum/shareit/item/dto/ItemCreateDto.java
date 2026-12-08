@@ -18,4 +18,12 @@ public class ItemCreateDto {
 
     @NotNull(message = "Поле available обязательно для заполнения")
     private Boolean available;
+
+    private Long requestId;
+
+    public ItemCreateDto(String name, String description, Boolean available) {
+        this(name, description, available, null);
+    }
+
+
 }
