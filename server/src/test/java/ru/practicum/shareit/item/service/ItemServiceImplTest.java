@@ -1,5 +1,6 @@
 package ru.practicum.shareit.item.service;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -21,6 +22,8 @@ import ru.practicum.shareit.item.model.Item;
 import ru.practicum.shareit.item.repository.CommentRepository;
 import ru.practicum.shareit.item.repository.ItemRepository;
 import ru.practicum.shareit.item.service.ItemServiceImpl;
+import ru.practicum.shareit.request.model.ItemRequest;
+import ru.practicum.shareit.request.repository.ItemRequestRepository;
 import ru.practicum.shareit.user.model.User;
 import ru.practicum.shareit.user.repository.UserRepository;
 
@@ -58,6 +61,10 @@ class ItemServiceImplTest {
 
     @InjectMocks
     private ItemServiceImpl itemService;
+
+    @Mock
+    private ItemRequestRepository itemRequestRepository;
+
 
     @Test
     void shouldReturn404WhenAddingItemForMissingOwner() {
@@ -296,6 +303,41 @@ class ItemServiceImplTest {
 
         verify(commentRepository, never()).save(any(Comment.class));
     }
+
+    @Test
+    @DisplayName("addItem: вещь с requestId привязывается к существующему запросу")
+    void shouldSaveItemWithRequestId() {
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(user(OWNER_ID, "Owner")));
+        when(itemRequestRepository.findById(10L)).thenReturn(Optional.of(new ItemRequest()));
+        when(itemRepository.save(any(Item.class))).thenAnswer(invocation -> {
+            Item item = invocation.getArgument(0);
+            item.setId(ITEM_ID);
+            return item;
+        });
+
+        ItemCreateDto dto = new ItemCreateDto("Drill", "Desc", true);
+        dto.setRequestId(10L);
+
+        ItemDto result = itemService.addItem(OWNER_ID, dto);
+
+        assertThat(result.getRequestId()).isEqualTo(10L);
+    }
+
+    @Test
+    @DisplayName("addItem: несуществующий requestId — 404")
+    void shouldRejectUnknownRequestId() {
+        when(userRepository.findById(OWNER_ID)).thenReturn(Optional.of(user(OWNER_ID, "Owner")));
+        when(itemRequestRepository.findById(99L)).thenReturn(Optional.empty());
+
+        ItemCreateDto dto = new ItemCreateDto("Drill", "Desc", true);
+        dto.setRequestId(99L);
+
+        assertThatThrownBy(() -> itemService.addItem(OWNER_ID, dto))
+                .isInstanceOf(NotFoundException.class);
+
+        verify(itemRepository, never()).save(any(Item.class));
+    }
+
 
     private User user(Long id, String name) {
         User user = new User();

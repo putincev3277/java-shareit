@@ -17,6 +17,7 @@ import ru.practicum.shareit.item.model.Comment;
 import ru.practicum.shareit.item.model.Item;
 import ru.practicum.shareit.item.repository.CommentRepository;
 import ru.practicum.shareit.item.repository.ItemRepository;
+import ru.practicum.shareit.request.repository.ItemRequestRepository;
 import ru.practicum.shareit.user.model.User;
 import ru.practicum.shareit.user.repository.UserRepository;
 
@@ -31,6 +32,8 @@ public class ItemServiceImpl implements ItemService {
     private final BookingRepository bookingRepository;
     private final CommentRepository commentRepository;
     private final UserRepository userRepository;
+    private final ItemRequestRepository itemRequestRepository;
+
 
     @Override
     @Transactional
@@ -38,9 +41,16 @@ public class ItemServiceImpl implements ItemService {
         User owner = userRepository.findById(ownerId)
                 .orElseThrow(() -> new NotFoundException("Владелец с ID " + ownerId + " не найден"));
 
+        if (dto.getRequestId() != null) {
+            itemRequestRepository.findById(dto.getRequestId())
+                    .orElseThrow(() -> new NotFoundException(
+                            "Запрос с ID " + dto.getRequestId() + " не найден"));
+        }
+
         Item saved = itemRepository.save(ItemMapper.toItem(dto, owner));
         return ItemMapper.toDto(saved);
     }
+
 
     @Override
     @Transactional
