@@ -1,4 +1,4 @@
-package ru.practicum.shareit.controller;
+package ru.practicum.shareit.request.controller;
 
 
 import jakarta.validation.Valid;
@@ -16,8 +16,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import ru.practicum.shareit.ItemRequestClient;
-import ru.practicum.shareit.dto.NewItemRequestDto;
+import ru.practicum.shareit.request.ItemRequestClient;
+import ru.practicum.shareit.request.dto.ItemRequestCreateDto;
 
 @RestController
 @RequestMapping(path = "/requests")
@@ -30,7 +30,7 @@ public class ItemRequestController {
 
     @PostMapping
     public ResponseEntity<Object> create(@RequestHeader("X-Sharer-User-Id") long userId,
-                                         @Valid @RequestBody NewItemRequestDto dto) {
+                                         @Valid @RequestBody ItemRequestCreateDto dto) {
         log.info("POST /requests, userId={}", userId);
         return requestClient.create(userId, dto);
     }

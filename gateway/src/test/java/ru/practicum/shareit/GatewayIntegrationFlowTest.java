@@ -95,6 +95,54 @@ class GatewayIntegrationFlowTest {
         assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
     }
 
+    @Test
+    void shouldPassFullItemRequestFlowThroughGateway() {
+        long requestorId = createUser("Requestor", uniqueEmail("requestor"));
+        long otherId = createUser("Other", uniqueEmail("other"));
+
+        ResponseEntity<String> created =
+                post("/requests", requestorId, Map.of("description", "Нужна дрель"));
+        assertThat(created.getStatusCode()).isEqualTo(HttpStatus.CREATED);
+        long requestId = read(created.getBody()).path("id").asLong();
+
+        // свои запросы видит только автор
+        JsonNode own = get("/requests", requestorId);
+        assertThat(own).hasSize(1);
+        assertThat(own.get(0).path("id").asLong()).isEqualTo(requestId);
+
+        // чужие запросы видны в /requests/all, своих у other нет
+        assertThat(get("/requests", otherId)).isEmpty();
+        JsonNode all = get("/requests/all", otherId);
+        assertThat(all).hasSize(1);
+        assertThat(all.get(0).path("id").asLong()).isEqualTo(requestId);
+
+        // получение по id
+        JsonNode byId = get("/requests/" + requestId, otherId);
+        assertThat(byId.path("id").asLong()).isEqualTo(requestId);
+
+        // несуществующий запрос — 404
+        ResponseEntity<String> notFound =
+                exchange(HttpMethod.GET, "/requests/999999", requestorId, null);
+        assertThat(notFound.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
+        // несуществующий пользователь — 404
+        ResponseEntity<String> unknownUser =
+                post("/requests", 999_999L, Map.of("description", "Что-нибудь"));
+        assertThat(unknownUser.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+
+        // пустое описание — 400 (валидация на gateway)
+        ResponseEntity<String> blank =
+                post("/requests", requestorId, Map.of("description", "  "));
+        assertThat(blank.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+
+        // кривая пагинация — 400 (валидация на gateway)
+        ResponseEntity<String> badPage =
+                exchange(HttpMethod.GET, "/requests/all?from=-1&size=10", otherId, null);
+        assertThat(badPage.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+    }
+
+
+
     private static void startServer() {
         if (serverProcess != null && serverProcess.isAlive()) {
             return;
