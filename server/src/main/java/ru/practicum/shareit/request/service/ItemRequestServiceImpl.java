@@ -34,13 +34,12 @@ public class ItemRequestServiceImpl implements ItemRequestService {
         userRepository.findById(userId)
                 .orElseThrow(() -> new NotFoundException("Пользователь с ID " + userId + " не найден"));
 
-        ItemRequest request = new ItemRequest();
-        request.setDescription(dto.getDescription());
-        request.setRequestorId(userId);
+        ItemRequest request = ItemRequestMapper.toItemRequest(dto, userId);
         request.setCreated(LocalDateTime.now());
 
         return ItemRequestMapper.toDto(requestRepository.save(request));
     }
+
 
     @Override
     @Transactional(readOnly = true)
